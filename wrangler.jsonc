@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "year-in-review-analyst",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "run_worker_first": ["/api/*", "/healthz"]
+  },
+  "vars": { "GEMINI_MODEL": "gemini-3.5-flash-lite" }
+}

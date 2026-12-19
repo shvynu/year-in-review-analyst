@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Year-in-Review Analyst</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <h1>Year-in-Review Analyst</h1>
+    <p>Bring your year. Get honest, evidence-backed reflection, a realistic plan, and a story you can share.</p>
+  </header>
+
+  <nav aria-label="Sections">
+    <div role="tablist" id="tabs">
+      <button role="tab" id="tab-data" aria-controls="panel-data" aria-selected="true">1. Your year</button>
+      <button role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1">2. Insights</button>
+      <button role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1">3. Ask &amp; challenge</button>
+      <button role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">4. Plan</button>
+      <button role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" tabindex="-1">5. Story</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <section id="panel-data" role="tabpanel" aria-labelledby="tab-data">
+      <h2>Your year</h2>
+      <p>Add journal notes, calendar exports (.ics), expense/activity CSVs, project logs or retrospectives. Mark a whole file private, or put <code>#private</code> on any line. Private material helps your own analysis but is never used in the shareable story.</p>
+
+      <div class="card">
+        <label for="file">Upload files (.txt, .md, .csv, .ics, .log, .json)</label>
+        <input id="file" type="file" multiple accept=".txt,.md,.csv,.ics,.log,.json,text/*">
+      </div>
+
+      <form id="paste-form" class="card">
+        <label for="paste-name">Name for pasted text</label>
+        <input id="paste-name" type="text" value="notes" maxlength="80">
+        <label for="paste-text">Paste text</label>
+        <textarea id="paste-text" rows="6" placeholder="2026-03-02: Shipped the beta, exhausted but proud.&#10;2026-03-15: Skipped gym again #private"></textarea>
+        <button type="submit">Add text</button>
+      </form>
+
+      <h3>Entries <span id="entry-count"></span></h3>
+      <ul id="entries" class="plain"></ul>
+      <p id="empty-entries">Nothing added yet.</p>
+
+      <div class="row">
+        <button id="analyze" type="button" class="primary">Analyze my year</button>
+        <button id="clear" type="button">Clear everything</button>
+      </div>
+    </section>
+
+    <section id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" hidden>
+      <h2>Insights</h2>
+      <div id="insights"><p>Run an analysis from the first tab.</p></div>
+    </section>
+
+    <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
+      <h2>Ask anything, or challenge a conclusion</h2>
+      <div class="chips" id="suggestions"></div>
+      <div id="chat-log" class="card" role="log" aria-live="polite" aria-label="Conversation"></div>
+      <form id="chat-form">
+        <label for="chat-input">Your question or challenge</label>
+        <textarea id="chat-input" rows="3" required></textarea>
+        <button type="submit" class="primary">Send</button>
+      </form>
+    </section>
+
+    <section id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" hidden>
+      <h2>Plan for the year ahead</h2>
+      <form id="plan-form" class="card">
+        <label for="plan-guidance">Anything the plan should respect? (optional)</label>
+        <input id="plan-guidance" type="text" maxlength="500" placeholder="e.g. I want fewer evenings of work">
+        <button type="submit" class="primary">Build my plan</button>
+      </form>
+      <div id="plan"></div>
+    </section>
+
+    <section id="panel-story" role="tabpanel" aria-labelledby="tab-story" hidden>
+      <h2>Shareable story</h2>
+      <p>Built only from material you did not mark private.</p>
+      <button id="make-story" type="button" class="primary">Write my story</button>
+      <div id="story"></div>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
