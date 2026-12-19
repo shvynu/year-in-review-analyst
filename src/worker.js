@@ -1,23 +1,22 @@
-import { buildCorpus, renderCorpus, verifyEvidence } from '../lib/corpus.js';
-import { generateJson, UpstreamError } from '../lib/gemini.js';
-import { ANALYZE_SYSTEM, CHAT_SYSTEM, PLAN_SYSTEM, STORY_SYSTEM } from '../lib/prompts.js';
+// Cloudflare Worker entry: static assets are served by the platform; only /api/* reaches this code.
+import { analyze, chat, plan, story } from './handlers.js';
+import { InputError } from './lib/corpus.js';
+import { UpstreamError, generateJson } from './lib/gemini.js';
 
-const MAX_BODY = 2_000_000;
-const RATE_LIMIT = 30;
-const RATE_WINDOW_MS = 60_000;
+const ROUTES = new Map([
+  ['/api/analyze', analyze],
+  ['/api/chat', chat],
+  ['/api/plan', plan],
+  ['/api/story', story],
+]);
+const MAX_BODY_BYTES = 1_500_000;
 
-/** Best-effort per-isolate limiter. Add a Cloudflare rate-limiting rule for hard guarantees. */
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now();
-  for (const [k, r] of hits) if (now - r.start > RATE_WINDOW_MS) hits.delete(k);
-  const rec = hits.get(ip);
-  if (!rec) {
-    hits.set(ip, { start: now, n: 1 });
-    return false;
-  }
-  return ++rec.n > RATE_LIMIT;
-}
+const SECURITY_HEADERS = {
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+};
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -26,97 +25,52 @@ class HttpError extends Error {
   }
 }
 
-const json = (status, body) =>
-  Response.json(body, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+const json = (status, body) => Response.json(body, { status, headers: SECURITY_HEADERS });
 
-async function readJson(request) {
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new HttpError(413, 'Request too large');
+export const modelChain = (env) =>
+  [...new Set([env.GEMINI_MODEL, ...String(env.GEMINI_FALLBACK_MODELS ?? '').split(',')].map((m) => m?.trim()).filter(Boolean))];
+
+async function readBody(request) {
+  if (!request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(415, 'Expected application/json.');
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) throw new HttpError(413, 'Request too large.');
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) throw new HttpError(413, 'Request too large.');
   try {
-    return JSON.parse(text);
+    const body = JSON.parse(raw);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();
+    return body;
   } catch {
-    throw new HttpError(400, 'Invalid JSON body');
+    throw new HttpError(400, 'Invalid JSON body.');
   }
 }
-
-function corpusFor(entries, includePrivate) {
-  let corpus;
-  try {
-    corpus = buildCorpus(entries, { includePrivate });
-  } catch (e) {
-    throw new HttpError(400, e.message);
-  }
-  if (corpus.lines.length === 0) throw new HttpError(400, 'No usable text found. Add notes or files first.');
-  return { ...corpus, lineMap: new Map(corpus.lines.map((l) => [l.id, l])) };
-}
-
-const asUser = (text) => ({ role: 'user', parts: [{ text }] });
-const asModel = (text) => ({ role: 'model', parts: [{ text }] });
-
-/** Each route: (body, ask) => result, where ask(system, contents) performs the Gemini call. */
-const routes = {
-  async analyze({ entries }, ask) {
-    const c = corpusFor(entries, true);
-    const raw = await ask(ANALYZE_SYSTEM, [asUser(`Source lines:\n${renderCorpus(c.lines)}`)]);
-    return { analysis: verifyEvidence(raw, c.lineMap), lineCount: c.lines.length };
-  },
-
-  async chat({ entries, history, message }, ask) {
-    if (typeof message !== 'string' || !message.trim()) throw new HttpError(400, 'Message is required');
-    const c = corpusFor(entries, true);
-    const turns = (Array.isArray(history) ? history : [])
-      .slice(-10)
-      .filter((t) => typeof t?.text === 'string' && (t.role === 'user' || t.role === 'assistant'))
-      .map((t) => (t.role === 'user' ? asUser(t.text.slice(0, 4000)) : asModel(t.text.slice(0, 4000))));
-    const raw = await ask(CHAT_SYSTEM, [
-      asUser(`Source lines:\n${renderCorpus(c.lines)}\n\nAcknowledge and wait for questions.`),
-      asModel('Understood. I will answer only from these lines and cite them.'),
-      ...turns,
-      asUser(message.slice(0, 4000)),
-    ]);
-    return { reply: verifyEvidence(raw, c.lineMap) };
-  },
-
-  async plan({ entries, guidance }, ask) {
-    const c = corpusFor(entries, true);
-    const extra = typeof guidance === 'string' && guidance.trim() ? `\n\nUser guidance for the plan: ${guidance.slice(0, 1000)}` : '';
-    const raw = await ask(PLAN_SYSTEM, [asUser(`Source lines:\n${renderCorpus(c.lines)}${extra}`)]);
-    return { plan: verifyEvidence(raw, c.lineMap) };
-  },
-
-  // Private lines/files never reach the model or the response.
-  async story({ entries }, ask) {
-    const c = corpusFor(entries, false);
-    const raw = await ask(STORY_SYSTEM, [asUser(`Source lines:\n${renderCorpus(c.lines)}`)]);
-    const story = {
-      title: String(raw.title ?? 'My year in review'),
-      chapters: (Array.isArray(raw.chapters) ? raw.chapters : []).map((ch) => ({ heading: String(ch.heading ?? ''), text: String(ch.text ?? '') })),
-      closing: String(raw.closing ?? ''),
-      confidence_note: String(raw.confidence_note ?? ''),
-    };
-    return { story, withheld: c.excluded };
-  },
-};
 
 export default {
+  /** @param {Request} request @param {{GEMINI_API_KEY?:string, GEMINI_MODEL?:string, GEMINI_FALLBACK_MODELS?:string, RATE_LIMITER:{limit(o:{key:string}):Promise<{success:boolean}>}}} env */
   async fetch(request, env) {
+    const url = new URL(request.url);
     try {
-      const { pathname } = new URL(request.url);
-      if (pathname === '/healthz') return json(200, { ok: true, gemini: Boolean(env.GEMINI_API_KEY) });
+      if (url.pathname === '/api/health') return json(200, { ok: true, ai: Boolean(env.GEMINI_API_KEY), models: modelChain(env) });
 
-      const handler = Object.hasOwn(routes, pathname.slice(5)) ? routes[pathname.slice(5)] : null;
-      if (!pathname.startsWith('/api/') || !handler || request.method !== 'POST') throw new HttpError(404, 'Unknown endpoint');
+      const handler = ROUTES.get(url.pathname);
+      if (!handler) throw new HttpError(404, 'Unknown endpoint.');
+      if (request.method !== 'POST') throw new HttpError(405, 'Use POST.');
 
-      const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-      if (limited(ip)) throw new HttpError(429, 'Too many requests, slow down');
+      // Browsers always send Origin on cross-site POSTs; refuse them so other sites cannot spend this app's AI quota.
+      const origin = request.headers.get('origin');
+      if (origin && origin !== url.origin) throw new HttpError(403, 'Cross-origin requests are not allowed.');
 
-      const ask = (system, contents) => generateJson({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, system, contents });
-      return json(200, await handler(await readJson(request), ask));
+      const { success } = await env.RATE_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'anonymous' });
+      if (!success) throw new HttpError(429, 'Too many requests. Wait a minute and try again.');
+
+      const body = await readBody(request);
+      const ask = (options) => generateJson({ apiKey: env.GEMINI_API_KEY, models: modelChain(env), ...options });
+      return json(200, await handler(body, ask));
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: e.message });
+      if (e instanceof InputError) return json(400, { error: e.message });
       if (e instanceof UpstreamError) return json(502, { error: e.message });
-      console.error(e);
-      return json(500, { error: 'Internal error' });
+      console.error('Unhandled error', e);
+      return json(500, { error: 'Something went wrong on our side.' });
     }
   },
 };
