@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Yearlens: your year, honestly</title>
+  <title>Yearlens: Doomsday Edition</title>
   <meta name="description" content="A Gemini-powered year-in-review analyst. Every insight is tied to your own evidence, it admits when data is thin, and it shares only what you allow.">
   <meta name="theme-color" content="#07090f">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
   <header class="topbar">
     <div class="shell">
       <a class="brand" href="/" aria-label="Yearlens home">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".5" stop-color="#60a5fa"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs><circle cx="16" cy="16" r="13" fill="none" stroke="url(#bm)" stroke-width="3"/><path d="M16 3a13 13 0 0 1 0 26z" fill="url(#bm)"/></svg>
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".5" stop-color="#a3e635"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><circle cx="16" cy="16" r="13" fill="none" stroke="url(#bm)" stroke-width="3"/><path d="M16 3a13 13 0 0 1 0 26z" fill="url(#bm)"/></svg>
         Yearlens
       </a>
       <span class="spacer"></span>
@@ -28,11 +28,11 @@
   <main id="main" class="shell">
     <section class="hero" aria-labelledby="hero-title">
       <div>
-        <p class="eyebrow">Year-in-review analyst · powered by Gemini</p>
-        <h1 id="hero-title">Your year, <span class="grad-text">honestly.</span></h1>
-        <p class="lede">Bring journals, calendars, spending or project logs. Get patterns, turning points and blind spots, each backed by your own words. Argue with it, then leave with a plan and a story you can share.</p>
+        <p class="eyebrow">Year-in-review analyst · powered by Gemini · Doomsday Edition</p>
+        <h1 id="hero-title">Every year has a <span class="grad-text">Doomsday.</span></h1>
+        <p class="lede">Assemble your journals, calendars, spending and project logs. Yearlens finds the patterns, the snap moments and the villains you never saw coming, each backed by receipts from your own words. Argue with it, then plan your endgame.</p>
         <div class="hero-actions">
-          <button class="btn primary" id="load-sample" type="button">Try a sample year</button>
+          <button class="btn primary" id="load-sample" type="button">Assemble a sample year</button>
           <a class="btn" href="#panel-sources" id="hero-add">Add my own data</a>
         </div>
       </div>
@@ -47,18 +47,18 @@
     </section>
 
     <div class="steps" role="tablist" aria-label="Workflow">
-      <button class="step" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="true"><span class="num"><span>1</span></span><span class="label-text">Sources</span></button>
-      <button class="step" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1"><span class="num"><span>2</span></span><span class="label-text">Insights</span></button>
-      <button class="step" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1"><span class="num"><span>3</span></span><span class="label-text">Ask &amp; challenge</span></button>
-      <button class="step" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1"><span class="num"><span>4</span></span><span class="label-text">Plan</span></button>
-      <button class="step" role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" tabindex="-1"><span class="num"><span>5</span></span><span class="label-text">Story</span></button>
+      <button class="step" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="true"><span class="num"><span>1</span></span><span class="label-text">Assemble</span></button>
+      <button class="step" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1"><span class="num"><span>2</span></span><span class="label-text">Intel</span></button>
+      <button class="step" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1"><span class="num"><span>3</span></span><span class="label-text">Interrogate</span></button>
+      <button class="step" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1"><span class="num"><span>4</span></span><span class="label-text">Endgame</span></button>
+      <button class="step" role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" tabindex="-1"><span class="num"><span>5</span></span><span class="label-text">Saga</span></button>
     </div>
 
     <!-- 1. Sources -->
     <section class="panel" id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" tabindex="-1">
       <div class="panel-head">
         <div>
-          <h2>What happened this year?</h2>
+          <h2>Assemble your evidence</h2>
           <p>Add anything with dates in it. Mark a whole source private with its switch, or tag single lines with <code>#private</code>. Private material shapes your own analysis but never your shareable story.</p>
         </div>
         <fieldset class="segmented" id="perspective">
@@ -93,7 +93,7 @@
           <ul class="source-list" id="source-list" aria-live="polite"></ul>
           <div class="cta-bar">
             <span class="muted" id="analyze-hint">Add at least one source to begin.</span>
-            <button class="btn primary" id="analyze" type="button" disabled>Analyze my year →</button>
+            <button class="btn primary" id="analyze" type="button" disabled>Assemble &amp; analyze →</button>
           </div>
         </div>
       </div>
@@ -108,7 +108,7 @@
     <section class="panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" tabindex="-1" hidden>
       <div class="panel-head">
         <div>
-          <h2>Ask anything. Push back.</h2>
+          <h2>Interrogate the analyst</h2>
           <p>Answers cite your data. Challenge a conclusion and the analyst will revise it, retract it, or show why it stands. Changes flow into your insights and plan.</p>
         </div>
       </div>
@@ -132,7 +132,7 @@
     <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" tabindex="-1" hidden>
       <div class="panel-head">
         <div>
-          <h2>A plan you can actually keep</h2>
+          <h2>Your endgame plan</h2>
           <p>Built from what your year showed about your capacity and energy, including any conclusions you revised.</p>
         </div>
       </div>
@@ -150,7 +150,7 @@
     <section class="panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story" tabindex="-1" hidden>
       <div class="panel-head">
         <div>
-          <h2>Your shareable story</h2>
+          <h2>Your saga, ready to share</h2>
           <p>Written only from material you did not mark private, then scanned for leaks before you see it.</p>
         </div>
         <button class="btn primary" id="story-go" type="button">Write my story</button>
@@ -160,7 +160,7 @@
   </main>
 
   <footer>
-    <div class="shell">Yearlens keeps your sources in this browser only. They are sent to Gemini when you run an action and are not stored on the server.</div>
+    <div class="shell">Yearlens keeps your sources in this browser only. They are sent to Gemini when you run an action and are not stored on the server. Doomsday Edition is an unofficial fan theme, not affiliated with Marvel.</div>
   </footer>
 
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>

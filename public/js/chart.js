@@ -63,7 +63,7 @@ export function energyChart(assessed, span, onSelect) {
     s('desc', { id: 'chart-desc' }, desc),
     s('defs', {},
       s('linearGradient', { id: 'lineGrad', x1: 0, x2: 1, y1: 0, y2: 0 },
-        s('stop', { offset: 0, 'stop-color': '#a78bfa' }), s('stop', { offset: 1, 'stop-color': '#5eead4' })),
+        s('stop', { offset: 0, 'stop-color': '#22c55e' }), s('stop', { offset: 1, 'stop-color': '#fbbf24' })),
       s('pattern', { id: 'hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
         s('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'rgba(148,163,214,0.35)', 'stroke-width': 2 }))),
     s('text', { x: 8, y: H - PAD.bottom + 32, opacity: 0.7 }, 'entries'),

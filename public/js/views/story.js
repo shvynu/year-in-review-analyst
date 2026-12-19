@@ -10,11 +10,11 @@ let current = 0;
 function buildSlides(story) {
   const slide = (variant, label, ...kids) => h('section', { class: `slide v${variant % 5}`, role: 'group', 'aria-roledescription': 'slide', 'aria-label': label }, kids);
   return [
-    slide(0, 'Title', h('p', { class: 'kicker' }, state.perspective === 'team' ? 'Our year in review' : 'My year in review'), h('h3', {}, story.title), story.tagline ? h('p', { class: 'tagline' }, story.tagline) : null),
-    slide(1, 'By the numbers', h('p', { class: 'kicker' }, 'By the numbers'),
+    slide(0, 'Title', h('p', { class: 'kicker' }, state.perspective === 'team' ? 'Previously, on our year…' : 'Previously, on my year…'), h('h3', {}, story.title), story.tagline ? h('p', { class: 'tagline' }, story.tagline) : null),
+    slide(1, 'By the numbers', h('p', { class: 'kicker' }, 'Power stats'),
       h('div', { class: 'highlights' }, story.highlights.map((x) => h('div', { class: 'highlight' }, h('b', {}, x.value), h('span', {}, x.label))))),
     ...story.chapters.map((c, i) => slide(i + 2, c.heading, h('p', { class: 'kicker' }, c.period || `Chapter ${i + 1}`), h('h3', {}, c.heading), h('p', { class: 'body' }, c.text))),
-    slide(story.chapters.length + 2, 'Looking ahead', h('p', { class: 'kicker' }, 'Looking ahead'), h('p', { class: 'body' }, story.closing), h('p', { class: 'muted' }, 'Made with Yearlens')),
+    slide(story.chapters.length + 2, 'Looking ahead', h('p', { class: 'kicker' }, 'Post-credits scene'), h('p', { class: 'body' }, story.closing), h('p', { class: 'muted' }, 'Yearlens will return.')),
   ];
 }
 
@@ -46,7 +46,7 @@ export function renderStory() {
 
   mount(root,
     h('div', { class: 'privacy-bar', role: 'note' },
-      h('strong', {}, '🛡 Privacy guard'),
+      h('strong', {}, '🛡 Shield protocol'),
       h('span', {}, `${p.withheldLines} private line${p.withheldLines === 1 ? '' : 's'} never sent to the model`),
       h('span', { class: 'muted' }, '·'),
       h('span', {}, p.removedSentences ? `${p.removedSentences} sentence${p.removedSentences === 1 ? '' : 's'} removed by the leak scan` : 'Leak scan passed')),

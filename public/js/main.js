@@ -52,7 +52,7 @@ async function analyze(force) {
     return;
   }
   go('insights');
-  $('insights').replaceChildren(loading('Gemini is reading your year, then every citation is checked against your data…'));
+  $('insights').replaceChildren(loading('Scanning 14,000,605 timelines… fine, just yours. Then checking every citation against your data.'));
   try {
     const data = await busy($('analyze'), () => post('analyze', { entries: state.entries, perspective: state.perspective }));
     Object.assign(state, { analysis: data.analysis, coverage: data.coverage, analysisKey: key, model: data.model, planStale: Boolean(state.plan) });

@@ -116,7 +116,7 @@ export function renderSources({ upToDate, onChange }) {
   const total = state.entries.length;
   $('source-count').textContent = total ? `(${total})` : '';
   $('analyze').disabled = total === 0;
-  $('analyze').textContent = upToDate ? 'View insights →' : 'Analyze my year →';
+  $('analyze').textContent = upToDate ? 'View intel →' : 'Assemble & analyze →';
   $('analyze-hint').textContent = !total
     ? 'Add at least one source to begin.'
     : upToDate

@@ -52,7 +52,7 @@ export function renderPlan() {
         p.goals.filter((g) => g.quarter === q.quarter).map(goalCard)))),
     h('div', { class: 'grid-2' }, habitList('Keep doing', p.keep, '✅'), habitList('Stop doing', p.stop, '⛔')),
     p.realism_check ? h('div', { class: 'callout' }, h('h3', {}, '⚖ Reality check'), h('p', {}, p.realism_check), p.confidence_note ? h('p', { class: 'muted' }, p.confidence_note) : null) : null,
-    h('div', { class: 'cta-bar no-print' }, h('span', {}, ''), h('button', { class: 'btn primary', type: 'button', onclick: () => ctx.onGo('story') }, 'Write my story →')),
+    h('div', { class: 'cta-bar no-print' }, h('span', {}, ''), h('button', { class: 'btn primary', type: 'button', onclick: () => ctx.onGo('story') }, 'Write my saga →')),
   );
 }
 
