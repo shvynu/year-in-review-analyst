@@ -4,7 +4,7 @@ A GenAI assistant that turns a person's or team's year into an honest, evidence-
 
 Built for PromptWars (Build with AI). Runs on Cloudflare Workers; every AI response comes from a real Gemini API call.
 
-**Live app:** see the repository's "About" link.
+**Live app:** https://year-in-review-analyst.shamedihh.workers.dev
 
 ## How it works
 
