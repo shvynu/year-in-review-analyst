@@ -11,7 +11,10 @@ const entries = [
 
 test('privacy comes from source switches, #private tags and is stripped from text', () => {
   const records = parseEntries(entries);
-  assert.deepEqual(records.map((r) => r.private), [false, true, false, true]);
+  assert.deepEqual(
+    records.map((r) => r.private),
+    [false, true, false, true],
+  );
   assert.equal(records[1].text, '2026-03-15 Therapy session');
 });
 
@@ -25,7 +28,10 @@ test('input validation rejects empty, malformed and oversized payloads', () => {
 test('verifyEvidence keeps real citations and drops invented or duplicate ones', () => {
   const lines = numberLines(parseEntries(entries));
   const out = verifyEvidence({ patterns: [{ title: 'x', evidence: ['L1', '[L1]', 'L99', 'S7'] }] }, indexLines(lines));
-  assert.deepEqual(out.patterns[0].evidence.map((e) => e.text), ['2026-03-02 Shipped the beta']);
+  assert.deepEqual(
+    out.patterns[0].evidence.map((e) => e.text),
+    ['2026-03-02 Shipped the beta'],
+  );
 });
 
 test('calibrate caps confidence by evidence count and month coverage', () => {
@@ -55,7 +61,10 @@ test('coverage reports per-month counts, numeric totals, gaps and undated entrie
     { month: null, source: 'journal.md' },
   ];
   const cov = computeCoverage(lines);
-  assert.deepEqual(cov.months.map((m) => m.count), [2, 0, 0, 1]);
+  assert.deepEqual(
+    cov.months.map((m) => m.count),
+    [2, 0, 0, 1],
+  );
   assert.deepEqual(cov.gaps, ['2026-02', '2026-03']);
   assert.equal(cov.months[0].totals['spend.csv · amount'], 150.5);
   assert.equal(cov.undated, 1);

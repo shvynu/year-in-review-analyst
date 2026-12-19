@@ -1,7 +1,8 @@
-// Application state, persisted to localStorage so a refresh never loses work.
+// Single source of truth for the UI. Changes are persisted (debounced, compressed) so a refresh never loses work.
+import * as model from './insights-model.js';
+import { clearState, readState, writeState } from './persistence.js';
 
-const KEY = 'yearlens.v2';
-const INSIGHT_GROUPS = ['months', 'patterns', 'turning_points', 'blind_spots'];
+const SAVE_DELAY_MS = 300;
 
 const blank = () => ({
   entries: [], // { name, text, private }
@@ -9,64 +10,55 @@ const blank = () => ({
   analysis: null,
   coverage: null,
   analysisKey: null, // fingerprint of the sources the analysis was built from
-  chat: [], // { role: 'user' | 'assistant', text, reply? }
+  chat: [], // { role: 'user', text } | { role: 'assistant', reply }
   plan: null,
-  planStale: false,
+  planStale: false, // conclusions changed after the plan was built
   story: null,
   privacy: null,
   model: null,
 });
 
-export const state = load();
+/** The live application state; views read it and call save() after mutating it. */
+export const state = blank();
 
-function load() {
+/** Load the saved session, if any. Call once before the first render. */
+export async function hydrate() {
   try {
-    return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    Object.assign(state, blank(), (await readState()) ?? {});
   } catch {
-    return blank();
+    // Private browsing or storage disabled: start fresh; the session still works without persistence.
   }
 }
 
+let saveTimer;
+/** Persist the state after a short pause, so bursts of edits cost a single write. */
 export function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    // Storage full or disabled: the session still works, it just won't survive a reload.
-  }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => writeState(state).catch(() => {}), SAVE_DELAY_MS);
 }
 
-export function reset() {
+/** Forget everything: in memory and in storage. */
+export async function reset() {
+  clearTimeout(saveTimer);
   Object.assign(state, blank());
-  localStorage.removeItem(KEY);
+  await clearState().catch(() => {});
 }
 
-/** SHA-256 of what the analysis depends on, used to skip redundant AI calls. */
+/** SHA-256 of what the analysis depends on, used to skip redundant AI calls and flag stale results. */
 export async function fingerprint() {
   const data = new TextEncoder().encode(JSON.stringify([state.perspective, state.entries]));
   const hash = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export const allInsights = () => (state.analysis ? INSIGHT_GROUPS.flatMap((g) => state.analysis[g] ?? []) : []);
-export const findInsight = (id) => allInsights().find((i) => i.id === id);
+/** Find an insight in the current analysis by id. */
+export const findInsight = (id) => model.findInsight(state.analysis, id);
+/** Current conclusions in the compact form the API expects. */
+export const conclusions = () => model.toConclusions(state.analysis);
 
-/** Compact view of current conclusions sent with chat and plan requests. */
-export const conclusions = () => allInsights().map(({ id, title, detail, status }) => ({ id, title, detail, status }));
-
-/** Apply the analyst's verdicts from a chat turn to the stored insights. Returns the affected insights. */
+/** Apply chat verdicts to the current analysis and mark the plan stale if anything changed. */
 export function applyRevisions(revisions) {
-  const changed = [];
-  for (const r of revisions ?? []) {
-    const item = findInsight(r.target_id);
-    if (!item) continue;
-    item.history = [...(item.history ?? []), { verdict: r.verdict, reason: r.reason, previous: { title: item.title, detail: item.detail } }];
-    item.status = r.verdict;
-    if (r.verdict === 'revised') {
-      if (r.new_title) item.title = r.new_title;
-      if (r.new_detail) item.detail = r.new_detail;
-    }
-    changed.push(item);
-  }
-  if (changed.length && state.plan) state.planStale = true; // the plan was built on the old conclusions
+  const changed = model.applyRevisions(state.analysis, revisions);
+  if (changed.length && state.plan) state.planStale = true;
   return changed;
 }

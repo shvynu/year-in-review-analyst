@@ -1,168 +1,240 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Yearlens: Doomsday Edition</title>
-  <meta name="description" content="A Gemini-powered year-in-review analyst. Every insight is tied to your own evidence, it admits when data is thin, and it shares only what you allow.">
-  <meta name="theme-color" content="#07090f">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/app.css">
-  <script src="/js/main.js" type="module"></script>
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Yearlens: Doomsday Edition</title>
+    <meta
+      name="description"
+      content="A Gemini-powered year-in-review analyst. Every insight is tied to your own evidence, it admits when data is thin, and it shares only what you allow."
+    />
+    <meta name="theme-color" content="#07090f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <script src="/js/main.js" type="module"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
 
-  <header class="topbar">
-    <div class="shell">
-      <a class="brand" href="/" aria-label="Yearlens home">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset=".5" stop-color="#a3e635"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><circle cx="16" cy="16" r="13" fill="none" stroke="url(#bm)" stroke-width="3"/><path d="M16 3a13 13 0 0 1 0 26z" fill="url(#bm)"/></svg>
-        Yearlens
-      </a>
-      <span class="spacer"></span>
-      <span class="pill" id="ai-status"><span class="dot" aria-hidden="true"></span><span class="pill-text">Checking AI…</span></span>
-      <button class="btn sm ghost danger" id="reset" type="button">Start over</button>
-    </div>
-  </header>
-
-  <main id="main" class="shell">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <p class="eyebrow">Year-in-review analyst · powered by Gemini · Doomsday Edition</p>
-        <h1 id="hero-title">Every year has a <span class="grad-text">Doomsday.</span></h1>
-        <p class="lede">Assemble your journals, calendars, spending and project logs. Yearlens finds the patterns, the snap moments and the villains you never saw coming, each backed by receipts from your own words. Argue with it, then plan your endgame.</p>
-        <div class="hero-actions">
-          <button class="btn primary" id="load-sample" type="button">Assemble a sample year</button>
-          <a class="btn" href="#panel-sources" id="hero-add">Add my own data</a>
-        </div>
+    <header class="topbar">
+      <div class="shell">
+        <a class="brand" href="/" aria-label="Yearlens home">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <defs>
+              <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22c55e" />
+                <stop offset=".5" stop-color="#a3e635" />
+                <stop offset="1" stop-color="#fbbf24" />
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="13" fill="none" stroke="url(#bm)" stroke-width="3" />
+            <path d="M16 3a13 13 0 0 1 0 26z" fill="url(#bm)" />
+          </svg>
+          Yearlens
+        </a>
+        <span class="spacer"></span>
+        <span class="pill" id="ai-status"><span class="dot" aria-hidden="true"></span><span class="pill-text">Checking AI…</span></span>
+        <button class="btn sm ghost danger" id="reset" type="button">Start over</button>
       </div>
-      <div class="card hero-card">
-        <ul class="promise">
-          <li><span class="ico" aria-hidden="true">🔎</span><div><strong>Every claim has receipts</strong><span>Citations are checked against your data. Invented quotes are removed.</span></div></li>
-          <li><span class="ico" aria-hidden="true">⚖️</span><div><strong>Says when it doesn't know</strong><span>Confidence is capped automatically when evidence is thin.</span></div></li>
-          <li><span class="ico" aria-hidden="true">💬</span><div><strong>Challenge it</strong><span>Push back and it revises, retracts or defends each conclusion.</span></div></li>
-          <li><span class="ico" aria-hidden="true">🔒</span><div><strong>Private stays private</strong><span>Private lines never reach the story model, and a leak scan double-checks.</span></div></li>
-        </ul>
-      </div>
-    </section>
+    </header>
 
-    <div class="steps" role="tablist" aria-label="Workflow">
-      <button class="step" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="true"><span class="num"><span>1</span></span><span class="label-text">Assemble</span></button>
-      <button class="step" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1"><span class="num"><span>2</span></span><span class="label-text">Intel</span></button>
-      <button class="step" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1"><span class="num"><span>3</span></span><span class="label-text">Interrogate</span></button>
-      <button class="step" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1"><span class="num"><span>4</span></span><span class="label-text">Endgame</span></button>
-      <button class="step" role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" tabindex="-1"><span class="num"><span>5</span></span><span class="label-text">Saga</span></button>
-    </div>
-
-    <!-- 1. Sources -->
-    <section class="panel" id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" tabindex="-1">
-      <div class="panel-head">
+    <main id="main" class="shell">
+      <section class="hero" aria-labelledby="hero-title">
         <div>
-          <h2>Assemble your evidence</h2>
-          <p>Add anything with dates in it. Mark a whole source private with its switch, or tag single lines with <code>#private</code>. Private material shapes your own analysis but never your shareable story.</p>
+          <p class="eyebrow">Year-in-review analyst · powered by Gemini · Doomsday Edition</p>
+          <h1 id="hero-title">Every year has a <span class="grad-text">Doomsday.</span></h1>
+          <p class="lede">
+            Assemble your journals, calendars, spending and project logs. Yearlens finds the patterns, the snap moments and the villains you
+            never saw coming, each backed by receipts from your own words. Argue with it, then plan your endgame.
+          </p>
+          <div class="hero-actions">
+            <button class="btn primary" id="load-sample" type="button">Assemble a sample year</button>
+            <a class="btn" href="#panel-sources" id="hero-add">Add my own data</a>
+          </div>
         </div>
-        <fieldset class="segmented" id="perspective">
-          <legend class="sr-only">Whose year is this?</legend>
-          <input type="radio" name="perspective" id="p-personal" value="personal" checked><label for="p-personal">My year</label>
-          <input type="radio" name="perspective" id="p-team" value="team"><label for="p-team">Our team</label>
-        </fieldset>
+        <div class="card hero-card">
+          <ul class="promise">
+            <li>
+              <span class="ico" aria-hidden="true">🔎</span>
+              <div>
+                <strong>Every claim has receipts</strong><span>Citations are checked against your data. Invented quotes are removed.</span>
+              </div>
+            </li>
+            <li>
+              <span class="ico" aria-hidden="true">⚖️</span>
+              <div><strong>Says when it doesn't know</strong><span>Confidence is capped automatically when evidence is thin.</span></div>
+            </li>
+            <li>
+              <span class="ico" aria-hidden="true">💬</span>
+              <div><strong>Challenge it</strong><span>Push back and it revises, retracts or defends each conclusion.</span></div>
+            </li>
+            <li>
+              <span class="ico" aria-hidden="true">🔒</span>
+              <div>
+                <strong>Private stays private</strong><span>Private lines never reach the story model, and a leak scan double-checks.</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="steps" role="tablist" aria-label="Workflow">
+        <button class="step" role="tab" id="tab-sources" aria-controls="panel-sources" aria-selected="true">
+          <span class="num"><span>1</span></span
+          ><span class="label-text">Assemble</span>
+        </button>
+        <button class="step" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1">
+          <span class="num"><span>2</span></span
+          ><span class="label-text">Intel</span>
+        </button>
+        <button class="step" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1">
+          <span class="num"><span>3</span></span
+          ><span class="label-text">Interrogate</span>
+        </button>
+        <button class="step" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false" tabindex="-1">
+          <span class="num"><span>4</span></span
+          ><span class="label-text">Endgame</span>
+        </button>
+        <button class="step" role="tab" id="tab-story" aria-controls="panel-story" aria-selected="false" tabindex="-1">
+          <span class="num"><span>5</span></span
+          ><span class="label-text">Saga</span>
+        </button>
       </div>
 
-      <div class="grid-2">
-        <div class="stack">
-          <div class="dropzone" id="dropzone">
-            <input type="file" id="file-input" multiple accept=".txt,.md,.csv,.tsv,.ics,.json,.log,text/*,application/json" aria-labelledby="drop-title" aria-describedby="drop-hint">
-            <span class="big" aria-hidden="true">⇪</span>
-            <strong id="drop-title">Drop files or click to browse</strong>
-            <span class="muted" id="drop-hint">Journals, calendar exports, expense or activity CSVs, project logs, retros. Up to 1 MB each.</span>
-            <span class="formats" aria-hidden="true"><span class="chip">.md</span><span class="chip">.txt</span><span class="chip">.csv</span><span class="chip">.ics</span><span class="chip">.json</span></span>
+      <!-- 1. Sources -->
+      <section class="panel" id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" tabindex="-1">
+        <div class="panel-head">
+          <div>
+            <h2>Assemble your evidence</h2>
+            <p>
+              Add anything with dates in it. Mark a whole source private with its switch, or tag single lines with <code>#private</code>.
+              Private material shapes your own analysis but never your shareable story.
+            </p>
           </div>
-          <form class="card" id="paste-form">
-            <label for="paste-text">Or paste notes</label>
-            <textarea id="paste-text" rows="5" placeholder="2026-03-02 Shipped the beta. Exhausted but proud.&#10;2026-03-15 Fought with my manager about scope #private"></textarea>
-            <div class="composer">
-              <label for="paste-name" class="sr-only">Name this note</label>
-              <input type="text" id="paste-name" value="Pasted notes" maxlength="80">
-              <button class="btn" type="submit">Add notes</button>
+          <fieldset class="segmented" id="perspective">
+            <legend class="sr-only">Whose year is this?</legend>
+            <input type="radio" name="perspective" id="p-personal" value="personal" checked /><label for="p-personal">My year</label>
+            <input type="radio" name="perspective" id="p-team" value="team" /><label for="p-team">Our team</label>
+          </fieldset>
+        </div>
+
+        <div class="grid-2">
+          <div class="stack">
+            <div class="dropzone" id="dropzone">
+              <input
+                type="file"
+                id="file-input"
+                multiple
+                accept=".txt,.md,.csv,.tsv,.ics,.json,.log,text/*,application/json"
+                aria-labelledby="drop-title"
+                aria-describedby="drop-hint"
+              />
+              <span class="big" aria-hidden="true">⇪</span>
+              <strong id="drop-title">Drop files or click to browse</strong>
+              <span class="muted" id="drop-hint"
+                >Journals, calendar exports, expense or activity CSVs, project logs, retros. Up to 1 MB each.</span
+              >
+              <span class="formats" aria-hidden="true"
+                ><span class="chip">.md</span><span class="chip">.txt</span><span class="chip">.csv</span><span class="chip">.ics</span
+                ><span class="chip">.json</span></span
+              >
             </div>
-          </form>
-        </div>
+            <form class="card" id="paste-form">
+              <label for="paste-text">Or paste notes</label>
+              <textarea
+                id="paste-text"
+                rows="5"
+                placeholder="2026-03-02 Shipped the beta. Exhausted but proud.&#10;2026-03-15 Fought with my manager about scope #private"
+              ></textarea>
+              <div class="composer">
+                <label for="paste-name" class="sr-only">Name this note</label>
+                <input type="text" id="paste-name" value="Pasted notes" maxlength="80" />
+                <button class="btn" type="submit">Add notes</button>
+              </div>
+            </form>
+          </div>
 
-        <div class="card">
-          <h3>Your sources <span class="muted" id="source-count"></span></h3>
-          <ul class="source-list" id="source-list" aria-live="polite"></ul>
-          <div class="cta-bar">
-            <span class="muted" id="analyze-hint">Add at least one source to begin.</span>
-            <button class="btn primary" id="analyze" type="button" disabled>Assemble &amp; analyze →</button>
+          <div class="card">
+            <h3>Your sources <span class="muted" id="source-count"></span></h3>
+            <ul class="source-list" id="source-list" aria-live="polite"></ul>
+            <div class="cta-bar">
+              <span class="muted" id="analyze-hint">Add at least one source to begin.</span>
+              <button class="btn primary" id="analyze" type="button" disabled>Assemble &amp; analyze →</button>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 2. Insights -->
-    <section class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" tabindex="-1" hidden>
-      <div id="insights"></div>
-    </section>
+      <!-- 2. Insights -->
+      <section class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" tabindex="-1" hidden>
+        <div id="insights"></div>
+      </section>
 
-    <!-- 3. Ask -->
-    <section class="panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" tabindex="-1" hidden>
-      <div class="panel-head">
-        <div>
-          <h2>Interrogate the analyst</h2>
-          <p>Answers cite your data. Challenge a conclusion and the analyst will revise it, retract it, or show why it stands. Changes flow into your insights and plan.</p>
+      <!-- 3. Ask -->
+      <section class="panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" tabindex="-1" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Interrogate the analyst</h2>
+            <p>
+              Answers cite your data. Challenge a conclusion and the analyst will revise it, retract it, or show why it stands. Changes flow
+              into your insights and plan.
+            </p>
+          </div>
         </div>
-      </div>
-      <div class="chat-layout">
-        <div class="card">
-          <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
-          <form class="composer" id="chat-form">
-            <label for="chat-input" class="sr-only">Your question or challenge</label>
-            <textarea id="chat-input" rows="2" placeholder="Which months drained me most, and why?" required></textarea>
-            <button class="btn primary" type="submit" id="chat-send">Send</button>
-          </form>
+        <div class="chat-layout">
+          <div class="card">
+            <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+            <form class="composer" id="chat-form">
+              <label for="chat-input" class="sr-only">Your question or challenge</label>
+              <textarea id="chat-input" rows="2" placeholder="Which months drained me most, and why?" required></textarea>
+              <button class="btn primary" type="submit" id="chat-send">Send</button>
+            </form>
+          </div>
+          <aside class="card" aria-labelledby="sugg-title">
+            <h3 id="sugg-title">Try asking</h3>
+            <div class="suggestions" id="suggestions"></div>
+          </aside>
         </div>
-        <aside class="card" aria-labelledby="sugg-title">
-          <h3 id="sugg-title">Try asking</h3>
-          <div class="suggestions" id="suggestions"></div>
-        </aside>
-      </div>
-    </section>
+      </section>
 
-    <!-- 4. Plan -->
-    <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" tabindex="-1" hidden>
-      <div class="panel-head">
-        <div>
-          <h2>Your endgame plan</h2>
-          <p>Built from what your year showed about your capacity and energy, including any conclusions you revised.</p>
+      <!-- 4. Plan -->
+      <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" tabindex="-1" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Your endgame plan</h2>
+            <p>Built from what your year showed about your capacity and energy, including any conclusions you revised.</p>
+          </div>
         </div>
-      </div>
-      <form class="card" id="plan-form">
-        <label for="plan-guidance">Anything the plan must respect? <span class="muted">(optional)</span></label>
-        <div class="composer">
-          <input type="text" id="plan-guidance" maxlength="500" placeholder="e.g. no work on weekends, I start a new role in March">
-          <button class="btn primary" type="submit" id="plan-go">Build my plan</button>
+        <form class="card" id="plan-form">
+          <label for="plan-guidance">Anything the plan must respect? <span class="muted">(optional)</span></label>
+          <div class="composer">
+            <input type="text" id="plan-guidance" maxlength="500" placeholder="e.g. no work on weekends, I start a new role in March" />
+            <button class="btn primary" type="submit" id="plan-go">Build my plan</button>
+          </div>
+        </form>
+        <div id="plan"></div>
+      </section>
+
+      <!-- 5. Story -->
+      <section class="panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story" tabindex="-1" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Your saga, ready to share</h2>
+            <p>Written only from material you did not mark private, then scanned for leaks before you see it.</p>
+          </div>
+          <button class="btn primary" id="story-go" type="button">Write my story</button>
         </div>
-      </form>
-      <div id="plan"></div>
-    </section>
+        <div id="story"></div>
+      </section>
+    </main>
 
-    <!-- 5. Story -->
-    <section class="panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story" tabindex="-1" hidden>
-      <div class="panel-head">
-        <div>
-          <h2>Your saga, ready to share</h2>
-          <p>Written only from material you did not mark private, then scanned for leaks before you see it.</p>
-        </div>
-        <button class="btn primary" id="story-go" type="button">Write my story</button>
+    <footer>
+      <div class="shell">
+        Yearlens keeps your sources in this browser only. They are sent to Gemini when you run an action and are not stored on the server.
+        Doomsday Edition is an unofficial fan theme, not affiliated with Marvel.
       </div>
-      <div id="story"></div>
-    </section>
-  </main>
+    </footer>
 
-  <footer>
-    <div class="shell">Yearlens keeps your sources in this browser only. They are sent to Gemini when you run an action and are not stored on the server. Doomsday Edition is an unofficial fan theme, not affiliated with Marvel.</div>
-  </footer>
-
-  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-</body>
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  </body>
 </html>

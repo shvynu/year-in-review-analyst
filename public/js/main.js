@@ -3,7 +3,7 @@ import { health, post } from './api.js';
 import { flashInsight } from './components.js';
 import { $, busy, loading, toast } from './dom.js';
 import { go, markDone } from './nav.js';
-import { fingerprint, reset, save, state } from './store.js';
+import { fingerprint, hydrate, reset, save, state } from './store.js';
 import { initAsk, prefill, renderAsk } from './views/ask.js';
 import { renderInsights } from './views/insights.js';
 import { initPlan, renderPlan } from './views/plan.js';
@@ -52,10 +52,18 @@ async function analyze(force) {
     return;
   }
   go('insights');
-  $('insights').replaceChildren(loading('Scanning 14,000,605 timelines… fine, just yours. Then checking every citation against your data.'));
+  $('insights').replaceChildren(
+    loading('Scanning 14,000,605 timelines… fine, just yours. Then checking every citation against your data.'),
+  );
   try {
     const data = await busy($('analyze'), () => post('analyze', { entries: state.entries, perspective: state.perspective }));
-    Object.assign(state, { analysis: data.analysis, coverage: data.coverage, analysisKey: key, model: data.model, planStale: Boolean(state.plan) });
+    Object.assign(state, {
+      analysis: data.analysis,
+      coverage: data.coverage,
+      analysisKey: key,
+      model: data.model,
+      planStale: Boolean(state.plan),
+    });
     save();
     toast('Analysis ready. Open any 🔎 receipt to see the evidence.', 'success');
   } catch (e) {
@@ -68,12 +76,14 @@ async function loadSample() {
   const button = $('load-sample');
   await busy(button, async () => {
     try {
-      const files = await Promise.all(SAMPLE_FILES.map(async (name) => {
-        const res = await fetch(`/samples/${name}`);
-        if (!res.ok) throw new Error(`Could not load ${name}`);
-        return [name, await res.text()];
-      }));
-      reset();
+      const files = await Promise.all(
+        SAMPLE_FILES.map(async (name) => {
+          const res = await fetch(`/samples/${name}`);
+          if (!res.ok) throw new Error(`Could not load ${name}`);
+          return [name, await res.text()];
+        }),
+      );
+      await reset();
       for (const [name, text] of files) addEntry(name, text);
       save();
       await renderAll();
@@ -101,6 +111,8 @@ async function checkHealth() {
 
 const updated = () => renderAll();
 
+// Restore the saved session before any view reads state.
+await hydrate();
 initSources({ onChange: renderAll, onAnalyze: analyze });
 initAsk({ onGo: go, onRevised: updated, onShowInsight: showInsight });
 initPlan({ onGo: go, onUpdated: updated });
@@ -113,7 +125,7 @@ $('hero-add').addEventListener('click', (e) => {
 });
 $('reset').addEventListener('click', async () => {
   if (!confirm('Remove all sources and results from this browser?')) return;
-  reset();
+  await reset();
   await renderAll();
   go('sources');
   toast('Everything cleared.');

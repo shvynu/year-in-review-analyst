@@ -1,10 +1,13 @@
 // Builds the numbered, citable corpus the model sees, and verifies every citation it returns.
 import { parseSource } from './parsers.js';
 
+/** Server-side input limits; the browser mirrors them in public/js/views/sources.js. */
 export const LIMITS = Object.freeze({ entries: 40, chars: 300_000, lineChars: 600, nameChars: 100 });
 const PRIVATE_MARKER = /\s*(#private\b|\[private\])\s*/gi;
+// eslint-disable-next-line no-control-regex -- intentionally strips control characters from user input
 const CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 
+/** Raised for invalid user input; mapped to HTTP 400. */
 export class InputError extends Error {}
 
 /**
@@ -36,14 +39,11 @@ export function numberLines(records, prefix = 'L') {
   return records.map((r, i) => ({ ...r, id: `${prefix}${i + 1}`, label: `${r.source}, ${r.ref}` }));
 }
 
-export function renderLines(lines) {
-  return lines.map((l) => `[${l.id}] (${l.label}) ${l.text}`).join('\n');
-}
-
+/** Build an id → line lookup over source lines and computed stat lines. */
 export const indexLines = (...groups) => new Map(groups.flat().map((l) => [l.id, l]));
 
 /** Map model-cited ids to real lines. Unknown or duplicate ids are dropped, so the UI can only show genuine quotes. */
-export function resolveEvidence(ids, index) {
+function resolveEvidence(ids, index) {
   if (!Array.isArray(ids)) return [];
   const seen = new Set();
   const out = [];

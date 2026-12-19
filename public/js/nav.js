@@ -4,6 +4,7 @@ import { $ } from './dom.js';
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const nameOf = (tab) => tab.id.replace('tab-', '');
 
+/** Show one workflow step and, when navigating programmatically, move focus to its panel. */
 export function go(name, { focusPanel = true } = {}) {
   for (const tab of tabs) {
     const active = nameOf(tab) === name;
@@ -18,6 +19,7 @@ export function go(name, { focusPanel = true } = {}) {
   }
 }
 
+/** Mark a step tab as completed. */
 export const markDone = (name, done) => $(`tab-${name}`).classList.toggle('done', Boolean(done));
 
 tabs.forEach((tab, i) => {

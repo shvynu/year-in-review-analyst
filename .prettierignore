@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+package-lock.json
+docs/voiceover/
+public/samples/

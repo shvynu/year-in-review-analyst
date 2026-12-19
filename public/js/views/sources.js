@@ -3,7 +3,10 @@ import { $, h, toast } from '../dom.js';
 import { save, state } from '../store.js';
 
 const MAX_FILE_BYTES = 1_000_000;
+// Mirror the server limits (src/lib/corpus.js LIMITS) so oversize input is caught before a round trip.
 const MAX_SOURCES = 40;
+const MAX_TOTAL_CHARS = 300_000;
+const totalChars = () => state.entries.reduce((sum, e) => sum + e.text.length, 0);
 const ext = (name) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';
 const BADGE = { csv: 'CSV', tsv: 'TSV', ics: 'CAL', json: 'JSON', md: 'MD', log: 'LOG' };
 
@@ -25,9 +28,14 @@ function uniqueName(name) {
   return `${stem} (${n})${suffix}`;
 }
 
+/** Add a source, enforcing the source-count and character budgets. Returns false if rejected. */
 export function addEntry(name, text, isPrivate = false) {
   if (state.entries.length >= MAX_SOURCES) {
     toast(`You can add up to ${MAX_SOURCES} sources.`, 'error');
+    return false;
+  }
+  if (totalChars() + text.length > MAX_TOTAL_CHARS) {
+    toast(`${name} would exceed the 300,000-character budget. Trim older material or export a shorter range.`, 'error');
     return false;
   }
   state.entries.push({ name: uniqueName(name), text, private: isPrivate });
@@ -35,6 +43,7 @@ export function addEntry(name, text, isPrivate = false) {
   return true;
 }
 
+/** Wire uploads, drag and drop, paste and the perspective toggle. */
 export function initSources({ onChange, onAnalyze }) {
   const addFiles = async (files) => {
     let added = 0;
@@ -82,7 +91,6 @@ export function initSources({ onChange, onAnalyze }) {
   });
 
   for (const radio of document.querySelectorAll('input[name="perspective"]')) {
-    radio.checked = radio.value === state.perspective;
     radio.addEventListener('change', () => {
       state.perspective = radio.value;
       save();
@@ -93,26 +101,70 @@ export function initSources({ onChange, onAnalyze }) {
   $('analyze').addEventListener('click', () => onAnalyze(false));
 }
 
+/** Render the source list, privacy switches and the Analyze call to action. */
 export function renderSources({ upToDate, onChange }) {
   const list = $('source-list');
   if (!state.entries.length) {
     list.replaceChildren(h('li', { class: 'empty' }, 'No sources yet. Drop a file, paste notes, or try the sample year.'));
   } else {
-    list.replaceChildren(...state.entries.map((entry, i) => {
-      const [n, unit] = countItems(entry);
-      const id = `private-${i}`;
-      return h('li', { class: `source ${entry.private ? 'is-private' : ''}` },
-        h('span', { class: 'source-icon', 'aria-hidden': 'true' }, BADGE[ext(entry.name)] ?? 'TXT'),
-        h('div', {},
-          h('div', { class: 'source-name' }, entry.name),
-          h('div', { class: 'source-meta' }, `${n} ${unit} · ${(entry.text.length / 1024).toFixed(1)} KB`, entry.private ? ' · never shared' : '')),
-        h('div', { class: 'source-actions' },
-          h('label', { class: 'switch', for: id },
-            h('input', { type: 'checkbox', id, role: 'switch', checked: entry.private, onchange: (e) => { entry.private = e.target.checked; save(); onChange(); } }),
-            'Private'),
-          h('button', { class: 'btn sm ghost danger', type: 'button', 'aria-label': `Remove ${entry.name}`, onclick: () => { state.entries.splice(i, 1); save(); onChange(); } }, '✕')));
-    }));
+    list.replaceChildren(
+      ...state.entries.map((entry, i) => {
+        const [n, unit] = countItems(entry);
+        const id = `private-${i}`;
+        return h(
+          'li',
+          { class: `source ${entry.private ? 'is-private' : ''}` },
+          h('span', { class: 'source-icon', 'aria-hidden': 'true' }, BADGE[ext(entry.name)] ?? 'TXT'),
+          h(
+            'div',
+            {},
+            h('div', { class: 'source-name' }, entry.name),
+            h(
+              'div',
+              { class: 'source-meta' },
+              `${n} ${unit} · ${(entry.text.length / 1024).toFixed(1)} KB`,
+              entry.private ? ' · never shared' : '',
+            ),
+          ),
+          h(
+            'div',
+            { class: 'source-actions' },
+            h(
+              'label',
+              { class: 'switch', for: id },
+              h('input', {
+                type: 'checkbox',
+                id,
+                role: 'switch',
+                checked: entry.private,
+                onchange: (e) => {
+                  entry.private = e.target.checked;
+                  save();
+                  onChange();
+                },
+              }),
+              'Private',
+            ),
+            h(
+              'button',
+              {
+                class: 'btn sm ghost danger',
+                type: 'button',
+                'aria-label': `Remove ${entry.name}`,
+                onclick: () => {
+                  state.entries.splice(i, 1);
+                  save();
+                  onChange();
+                },
+              },
+              '✕',
+            ),
+          ),
+        );
+      }),
+    );
   }
+  for (const radio of document.querySelectorAll('input[name="perspective"]')) radio.checked = radio.value === state.perspective;
   const total = state.entries.length;
   $('source-count').textContent = total ? `(${total})` : '';
   $('analyze').disabled = total === 0;
@@ -121,5 +173,5 @@ export function renderSources({ upToDate, onChange }) {
     ? 'Add at least one source to begin.'
     : upToDate
       ? 'Analysis is up to date with these sources.'
-      : `${total} source${total === 1 ? '' : 's'} ready · ${state.entries.filter((e) => e.private).length} private`;
+      : `${total} source${total === 1 ? '' : 's'} ready · ${state.entries.filter((e) => e.private).length} private · ${Math.round((totalChars() / MAX_TOTAL_CHARS) * 100)}% of budget`;
 }

@@ -4,14 +4,24 @@
   "description": "Gemini-powered year-in-review analyst with verified citations, challengeable conclusions and a privacy-guarded shareable story.",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node --test",
-    "check": "node --test && wrangler deploy --dry-run --outdir .wrangler/dry-run"
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/**/*.js --test-coverage-include=public/js/exports.js --test-coverage-include=public/js/insights-model.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm test && wrangler deploy --dry-run --outdir .wrangler/dry-run"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
     "wrangler": "^4.0.0"
   }
 }

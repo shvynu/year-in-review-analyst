@@ -2,9 +2,11 @@
 
 const quote = (ev) => (ev?.length ? `\n  ${ev.map((e) => `> ${e.text} (${e.label})`).join('\n  ')}` : '');
 
+/** The full analysis as Markdown, including quoted evidence. */
 export function reportMarkdown(analysis) {
   const section = (title, items, fmt) => (items?.length ? `\n## ${title}\n\n${items.map(fmt).join('\n\n')}\n` : '');
-  const item = (x) => `- **${x.title}** (${x.confidence} confidence${x.status !== 'active' ? `, ${x.status}` : ''}): ${x.detail}${quote(x.evidence)}`;
+  const item = (x) =>
+    `- **${x.title}** (${x.confidence} confidence${x.status !== 'active' ? `, ${x.status}` : ''}): ${x.detail}${quote(x.evidence)}`;
   return [
     '# Year in review',
     '',
@@ -18,19 +20,36 @@ export function reportMarkdown(analysis) {
   ].join('\n');
 }
 
+/** The plan as Markdown, grouped by quarter. */
 export function planMarkdown(plan) {
   const lines = [`# Plan for the year ahead`, '', `**${plan.headline}**`, ''];
   for (const q of plan.quarters) {
     lines.push(`## ${q.quarter}: ${q.focus}`, `Milestone: ${q.milestone}`, '');
     for (const g of plan.goals.filter((x) => x.quarter === q.quarter)) {
-      lines.push(`- **${g.goal}**`, `  - Measure: ${g.measure}`, `  - First step: ${g.first_step}`, `  - Watch out: ${g.risk}`, `  - Why: ${g.why}`);
+      lines.push(
+        `- **${g.goal}**`,
+        `  - Measure: ${g.measure}`,
+        `  - First step: ${g.first_step}`,
+        `  - Watch out: ${g.risk}`,
+        `  - Why: ${g.why}`,
+      );
     }
     lines.push('');
   }
-  lines.push('## Keep', ...plan.keep.map((k) => `- ${k.habit}`), '', '## Stop', ...plan.stop.map((k) => `- ${k.habit}`), '', '## Reality check', plan.realism_check);
+  lines.push(
+    '## Keep',
+    ...plan.keep.map((k) => `- ${k.habit}`),
+    '',
+    '## Stop',
+    ...plan.stop.map((k) => `- ${k.habit}`),
+    '',
+    '## Reality check',
+    plan.realism_check,
+  );
   return lines.join('\n');
 }
 
+/** The shareable story as plain Markdown text. */
 export function storyText(story) {
   return [
     `# ${story.title}`,
@@ -51,7 +70,16 @@ export function planIcs(plan, year, now = new Date()) {
   const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yearlens//Plan//EN', 'CALSCALE:GREGORIAN'];
   const event = (date, summary, description) => {
     const end = new Date(date.getTime() + 864e5);
-    out.push('BEGIN:VEVENT', `UID:${crypto.randomUUID()}@yearlens`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${icsDate(date)}`, `DTEND;VALUE=DATE:${icsDate(end)}`, `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(description)}`, 'END:VEVENT');
+    out.push(
+      'BEGIN:VEVENT',
+      `UID:${crypto.randomUUID()}@yearlens`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${icsDate(date)}`,
+      `DTEND;VALUE=DATE:${icsDate(end)}`,
+      `SUMMARY:${icsEscape(summary)}`,
+      `DESCRIPTION:${icsEscape(description)}`,
+      'END:VEVENT',
+    );
   };
   for (const q of plan.quarters) {
     const n = Number(q.quarter.slice(1));

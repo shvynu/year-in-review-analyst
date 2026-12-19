@@ -9,7 +9,8 @@ const COMPACT = /\b((?:19|20)\d{2})(0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=T|\b
 const NUMERIC_DMY = /\b(\d{1,2})[-/.](\d{1,2})[-/.]((?:19|20)\d{2})\b/;
 const NAME_FIRST = new RegExp(`\\b${MONTH_RE}\\b\\.?\\s+(?:\\d{1,2}(?:st|nd|rd|th)?,?\\s+)?((?:19|20)\\d{2})\\b`, 'i');
 const DAY_FIRST = new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_RE}\\b\\.?,?\\s+((?:19|20)\\d{2})\\b`, 'i');
-const NON_SUMMABLE = /date|year|month|day|time|id$|^id|zip|phone|code/i;
+// Numeric columns that are identifiers or dates, not quantities. Matched as whole words so "Amount Paid" still sums.
+const NON_SUMMABLE = /(?:^|[^a-z])(?:date|year|month|day|time|id|zip|phone|code)(?:[^a-z]|$)/i;
 
 const pad = (n) => String(n).padStart(2, '0');
 const toMonth = (year, month) => (month >= 1 && month <= 12 ? `${year}-${pad(month)}` : null);
@@ -18,20 +19,24 @@ const monthIndex = (name) => MONTH_KEYS.indexOf(name.slice(0, 3).toLowerCase()) 
 /** Find the first calendar month mentioned in a line. Numeric a/b/yyyy dates are read day-first unless that is impossible. */
 export function detectMonth(text) {
   let m = text.match(ISO);
-  if (m) return toMonth(+m[1], +m[2]);
-  if ((m = text.match(COMPACT))) return toMonth(+m[1], +m[2]);
+  if (m) return toMonth(Number(m[1]), Number(m[2]));
+  if ((m = text.match(COMPACT))) return toMonth(Number(m[1]), Number(m[2]));
   if ((m = text.match(NUMERIC_DMY))) {
-    const [a, b] = [+m[1], +m[2]];
-    return toMonth(+m[3], a > 12 ? b : b > 12 ? a : b);
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    return toMonth(Number(m[3]), a > 12 ? b : b > 12 ? a : b);
   }
-  if ((m = text.match(NAME_FIRST))) return toMonth(+m[2], monthIndex(m[1]));
-  if ((m = text.match(DAY_FIRST))) return toMonth(+m[2], monthIndex(m[1]));
+  if ((m = text.match(NAME_FIRST))) return toMonth(Number(m[2]), monthIndex(m[1]));
+  if ((m = text.match(DAY_FIRST))) return toMonth(Number(m[2]), monthIndex(m[1]));
   return null;
 }
 
+// Plain digits, Western grouping (1,500,000) or Indian grouping (15,00,000), optional currency and decimals.
+const NUMBER = /^[-+]?[₹$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d+)?(?:\.\d+)?$/;
+
+/** Parse a spreadsheet cell as a number, or return null when it is not cleanly numeric. */
 export function toNumber(value) {
   const v = String(value).trim();
-  if (!/^[-+]?[₹$€£¥]?\s?(\d{1,3}(,\d{2,3})+|\d+)?(\.\d+)?$/.test(v) || !/\d/.test(v)) return null;
+  if (!NUMBER.test(v) || !/\d/.test(v)) return null;
   return Number(v.replace(/[^\d.-]/g, ''));
 }
 
@@ -87,11 +92,15 @@ function parseTable(text, delimiter) {
   return header ? tableRecords(header, rows, 'row') : [];
 }
 
-const unescapeIcs = (v) => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+const unescapeIcs = (v) =>
+  v
+    .replace(/\\n/gi, ' ')
+    .replace(/\\([,;\\])/g, '$1')
+    .trim();
 
 function icsDate(value) {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?)?/.exec(value ?? '');
-  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)) : null;
+  return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0), Number(m[6] ?? 0)) : null;
 }
 
 function parseIcs(text) {
@@ -144,7 +153,11 @@ function parseJson(text) {
   const items = Array.isArray(data) ? data : Object.values(data ?? {}).find(Array.isArray);
   if (!items?.length || !items.every((o) => o && typeof o === 'object' && !Array.isArray(o))) return null;
   const header = [...new Set(items.flatMap(Object.keys))];
-  return tableRecords(header, items.map((o) => header.map((k) => scalar(o[k]))), 'item');
+  return tableRecords(
+    header,
+    items.map((o) => header.map((k) => scalar(o[k]))),
+    'item',
+  );
 }
 
 /** Free text: each non-empty line is a record; undated lines inherit the last date seen (journal headings). */
@@ -161,11 +174,7 @@ function parseText(text) {
   return records;
 }
 
-export function sourceKind(name) {
-  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
-  return { csv: 'table', tsv: 'table', ics: 'calendar', json: 'json' }[ext] ?? 'text';
-}
-
+/** Parse one uploaded source into dated records, choosing the parser by file extension. */
 export function parseSource(name, text) {
   const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
   if (ext === 'csv') return parseTable(text, ',');

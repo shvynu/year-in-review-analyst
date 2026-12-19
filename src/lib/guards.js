@@ -17,14 +17,21 @@ export function calibrate(item, monthEntries) {
   const out = { ...item, confidence: LEVELS[Math.min(claimed, cap)] };
   if (n === 0) out.unsupported = true;
   if (claimed > cap) {
-    const why = n === 0 ? 'no verified quote supports it' : monthEntries !== undefined && monthEntries < 4 ? `only ${monthEntries} entr${monthEntries === 1 ? 'y' : 'ies'} that month` : `only ${n} supporting quote`;
+    const why =
+      n === 0
+        ? 'no verified quote supports it'
+        : monthEntries !== undefined && monthEntries < 4
+          ? `only ${monthEntries} entr${monthEntries === 1 ? 'y' : 'ies'} that month`
+          : `only ${n} supporting quote`;
     out.confidence_note = [item.confidence_note, `Confidence lowered automatically: ${why}.`].filter(Boolean).join(' ');
   }
   return out;
 }
 
 const STOP = new Set(
-  'that this with from have were been they them their there about would could should after before again because while which where when what your yours into than then also just like very more most much many some such only over under week weeks month months year years today day days time work worked working felt feel feeling still really'.split(' '),
+  'that this with from have were been they them their there about would could should after before again because while which where when what your yours into than then also just like very more most much many some such only over under week weeks month months year years today day days time work worked working felt feel feeling still really'.split(
+    ' ',
+  ),
 );
 const tokens = (text) => text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [];
 

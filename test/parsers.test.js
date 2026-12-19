@@ -23,12 +23,19 @@ test('toNumber accepts currency and thousands separators only', () => {
   assert.equal(toNumber('₹1,500'), 1500);
   assert.equal(toNumber('-12.5'), -12.5);
   assert.equal(toNumber('12 apples'), null);
+  assert.equal(toNumber('₹15,00,000'), 1500000, 'Indian lakh grouping');
+  assert.equal(toNumber('1,500,000.50'), 1500000.5);
+  assert.equal(toNumber('12,34'), null, 'malformed grouping is rejected, not silently misread');
   assert.equal(toNumber(''), null);
 });
 
 test('parseDelimited handles quotes, escaped quotes and embedded newlines', () => {
   const rows = parseDelimited('a,b\n"x, y","say ""hi""\nthere"\r\n1,2');
-  assert.deepEqual(rows, [['a', 'b'], ['x, y', 'say "hi"\nthere'], ['1', '2']]);
+  assert.deepEqual(rows, [
+    ['a', 'b'],
+    ['x, y', 'say "hi"\nthere'],
+    ['1', '2'],
+  ]);
 });
 
 test('CSV rows become dated records with summable numeric columns', () => {
@@ -37,6 +44,11 @@ test('CSV rows become dated records with summable numeric columns', () => {
   assert.equal(records[0].month, '2026-04');
   assert.deepEqual(records[0].numbers, { amount: 2900 });
   assert.match(records[0].text, /category: Food/);
+});
+
+test('identifier and date columns are not summed, but quantities whose names merely end in "id" are', () => {
+  const [row] = parseSource('pay.csv', 'user_id,Amount Paid,zip code\n42,1200,560001\n');
+  assert.deepEqual(row.numbers, { 'Amount Paid': 1200 });
 });
 
 test('ICS events carry duration, date and CLASS privacy', () => {
@@ -63,7 +75,13 @@ test('ICS events carry duration, date and CLASS privacy', () => {
 });
 
 test('JSON arrays of objects are parsed like tables; other JSON falls back to text', () => {
-  const rows = parseSource('runs.json', JSON.stringify([{ date: '2026-02-03', km: 5 }, { date: '2026-02-10', km: 7 }]));
+  const rows = parseSource(
+    'runs.json',
+    JSON.stringify([
+      { date: '2026-02-03', km: 5 },
+      { date: '2026-02-10', km: 7 },
+    ]),
+  );
   assert.equal(rows[1].month, '2026-02');
   assert.deepEqual(rows[1].numbers, { km: 7 });
   assert.equal(parseSource('x.json', '{"note": "hi"}').length, 1);

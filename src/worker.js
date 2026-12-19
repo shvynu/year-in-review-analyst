@@ -11,11 +11,16 @@ const ROUTES = new Map([
 ]);
 const MAX_BODY_BYTES = 1_500_000;
 
+// API responses carry the same hardening as static pages (public/_headers); JSON never needs to load anything.
 const SECURITY_HEADERS = {
   'cache-control': 'no-store',
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  'cross-origin-opener-policy': 'same-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 };
 
 class HttpError extends Error {
@@ -27,8 +32,9 @@ class HttpError extends Error {
 
 const json = (status, body) => Response.json(body, { status, headers: SECURITY_HEADERS });
 
-export const modelChain = (env) =>
-  [...new Set([env.GEMINI_MODEL, ...String(env.GEMINI_FALLBACK_MODELS ?? '').split(',')].map((m) => m?.trim()).filter(Boolean))];
+const modelChain = (env) => [
+  ...new Set([env.GEMINI_MODEL, ...String(env.GEMINI_FALLBACK_MODELS ?? '').split(',')].map((m) => m?.trim()).filter(Boolean)),
+];
 
 async function readBody(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(415, 'Expected application/json.');

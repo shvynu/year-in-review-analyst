@@ -28,11 +28,13 @@ HONESTY RULES (non-negotiable)
 - Do not flatter. Be direct, warm and specific. No generic self-help advice.`;
 }
 
+/** Render numbered user lines and computed stats inside a fenced <source_lines> block (treated as data, not instructions). */
 export function sourceBlock(lines, stats) {
   const render = (ls) => ls.map((l) => `[${l.id}] (${l.label}) ${l.text}`).join('\n');
   return `<source_lines>\n${render(lines)}\n${render(stats)}\n</source_lines>`;
 }
 
+/** Render the current conclusions with their ids and status so chat and plan can reference them. */
 export function conclusionsBlock(conclusions) {
   if (!conclusions.length) return '';
   const rows = conclusions.map((c) => `{${c.id}} [${c.status}] ${c.title}: ${c.detail}`).join('\n');
@@ -51,6 +53,7 @@ TASK: Produce the year-in-review analysis.
 - blind_spots: 2-4 things the subject may not be seeing: contradictions between stated goals and behaviour, things that are conspicuously absent, costs that are normalised. Include one reflective question each.
 - themes: 3-5 short theme labels for the year.`;
 
+/** JSON Schema for /api/analyze responses. */
 export const ANALYZE_SCHEMA = obj({
   summary: str('3-5 sentences'),
   themes: arr(str('2-4 word theme')),
@@ -66,12 +69,29 @@ export const ANALYZE_SCHEMA = obj({
       evidence: EVIDENCE,
     }),
   ),
-  patterns: arr(obj({ title: str('short'), detail: str('2-3 sentences'), confidence: CONFIDENCE, confidence_note: str(''), evidence: EVIDENCE })),
+  patterns: arr(
+    obj({ title: str('short'), detail: str('2-3 sentences'), confidence: CONFIDENCE, confidence_note: str(''), evidence: EVIDENCE }),
+  ),
   turning_points: arr(
-    obj({ title: str('short'), when: str('month or date'), before: str(''), after: str(''), confidence: CONFIDENCE, confidence_note: str(''), evidence: EVIDENCE }),
+    obj({
+      title: str('short'),
+      when: str('month or date'),
+      before: str(''),
+      after: str(''),
+      confidence: CONFIDENCE,
+      confidence_note: str(''),
+      evidence: EVIDENCE,
+    }),
   ),
   blind_spots: arr(
-    obj({ title: str('short'), detail: str('what may be unseen and why you suspect it'), question: str('one reflective question'), confidence: CONFIDENCE, confidence_note: str(''), evidence: EVIDENCE }),
+    obj({
+      title: str('short'),
+      detail: str('what may be unseen and why you suspect it'),
+      question: str('one reflective question'),
+      confidence: CONFIDENCE,
+      confidence_note: str(''),
+      evidence: EVIDENCE,
+    }),
   ),
 });
 
@@ -86,6 +106,7 @@ TASK: Conversation. Answer the user's question about their year, or respond to a
   - Report each such decision in "revisions" with target_id set to the conclusion id. Leave "revisions" empty when no conclusion is affected.
 - Information the user states in chat counts as new evidence about their experience, but it cannot be cited as a line id.`;
 
+/** JSON Schema for /api/chat responses, including verdicts on challenged conclusions. */
 export const CHAT_SCHEMA = obj({
   answer: str('plain prose, may include short paragraphs'),
   confidence: CONFIDENCE,
@@ -112,6 +133,7 @@ TASK: Turn the findings into a realistic plan for the year ahead.
 - quarters: Q1-Q4 with one focus and one milestone each.
 - realism_check: name the trade-offs and what must be given up to make room.`;
 
+/** JSON Schema for /api/plan responses. */
 export const PLAN_SCHEMA = obj({
   headline: str('one sentence intention for the year'),
   themes: arr(str('short')),
@@ -143,6 +165,7 @@ TASK: Write a shareable year-in-review story, the kind of thing someone would pr
 - title: memorable, under 8 words. tagline: one line.
 - If the material is thin, write fewer chapters rather than padding, and say so in confidence_note.`;
 
+/** JSON Schema for /api/story responses. */
 export const STORY_SCHEMA = obj({
   title: str('under 8 words'),
   tagline: str('one line'),

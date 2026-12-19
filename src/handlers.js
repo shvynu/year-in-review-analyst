@@ -4,8 +4,16 @@ import { InputError, indexLines, numberLines, parseEntries, verifyEvidence } fro
 import { calibrate, scrubText, sensitiveTerms } from './lib/guards.js';
 import { computeCoverage, countsByMonth, statLines } from './lib/stats.js';
 import {
-  ANALYZE_SCHEMA, CHAT_SCHEMA, PLAN_SCHEMA, STORY_SCHEMA,
-  analyzeSystem, chatSystem, conclusionsBlock, planSystem, sourceBlock, storySystem,
+  ANALYZE_SCHEMA,
+  CHAT_SCHEMA,
+  PLAN_SCHEMA,
+  STORY_SCHEMA,
+  analyzeSystem,
+  chatSystem,
+  conclusionsBlock,
+  planSystem,
+  sourceBlock,
+  storySystem,
 } from './lib/prompts.js';
 
 const LEVELS = ['low', 'medium', 'high'];
@@ -43,27 +51,47 @@ function readHistory(value) {
     .map((t) => (t.role === 'user' ? user(t.text.slice(0, 3000)) : model(t.text.slice(0, 3000))));
 }
 
-const insight = (prefix, extra = () => ({})) => (x, i) =>
-  calibrate({
-    id: `${prefix}${i + 1}`,
-    title: text(x.title, 160),
-    detail: text(x.detail),
-    confidence: oneOf(x.confidence, LEVELS, 'low'),
-    confidence_note: text(x.confidence_note, 400),
-    evidence: x.evidence ?? [],
-    status: 'active',
-    ...extra(x),
-  });
+const insight =
+  (prefix, extra = () => ({})) =>
+  (x, i) =>
+    calibrate({
+      id: `${prefix}${i + 1}`,
+      title: text(x.title, 160),
+      detail: text(x.detail),
+      confidence: oneOf(x.confidence, LEVELS, 'low'),
+      confidence_note: text(x.confidence_note, 400),
+      evidence: x.evidence ?? [],
+      status: 'active',
+      ...extra(x),
+    });
 
+/**
+ * @typedef {(options:{system:string, schema:object, contents:object[]}) => Promise<{data:object, model:string}>} Ask
+ *   Performs one schema-constrained Gemini call (see lib/gemini.js).
+ */
+
+/**
+ * Full analysis: summary, evidence quality, months, patterns, turning points and blind spots.
+ * @param {{entries:unknown, perspective?:string}} body
+ * @param {Ask} ask
+ */
 export async function analyze(body, ask) {
   const g = ground(parseEntries(body.entries));
-  const { data, model: used } = await ask({ system: analyzeSystem(perspectiveOf(body)), schema: ANALYZE_SCHEMA, contents: [user(g.block)] });
+  const { data, model: used } = await ask({
+    system: analyzeSystem(perspectiveOf(body)),
+    schema: ANALYZE_SCHEMA,
+    contents: [user(g.block)],
+  });
   const v = verifyEvidence(data, g.index);
   const counts = countsByMonth(g.coverage);
-  const seen = new Set();
 
-  const months = list(v.months, 36)
-    .filter((m) => counts.get(m.month) > 0 && !seen.has(m.month) && seen.add(m.month))
+  // Keep one assessment per month, and only for months that actually have entries:
+  // the model may not invent a month the data never mentions.
+  const byMonth = new Map();
+  for (const m of list(v.months, 36)) {
+    if (counts.get(m.month) > 0 && !byMonth.has(m.month)) byMonth.set(m.month, m);
+  }
+  const months = [...byMonth.values()]
     .sort((a, b) => a.month.localeCompare(b.month))
     .map((m) =>
       calibrate(
@@ -88,16 +116,26 @@ export async function analyze(body, ask) {
     coverage: g.coverage,
     analysis: {
       summary: text(v.summary, 1500),
-      themes: list(v.themes, 6).map((t) => text(t, 40)).filter(Boolean),
+      themes: list(v.themes, 6)
+        .map((t) => text(t, 40))
+        .filter(Boolean),
       evidence_quality: { level: oneOf(v.evidence_quality?.level, LEVELS, 'low'), note: text(v.evidence_quality?.note, 600) },
       months,
       patterns: list(v.patterns, 8).map(insight('P')),
-      turning_points: list(v.turning_points, 6).map(insight('T', (x) => ({ when: text(x.when, 40), before: text(x.before, 400), after: text(x.after, 400) }))),
+      turning_points: list(v.turning_points, 6).map(
+        insight('T', (x) => ({ when: text(x.when, 40), before: text(x.before, 400), after: text(x.after, 400) })),
+      ),
       blind_spots: list(v.blind_spots, 6).map(insight('B', (x) => ({ question: text(x.question, 300) }))),
     },
   };
 }
 
+/**
+ * One conversational turn. The model may revise, uphold or retract conclusions by id;
+ * verdicts that target ids the client did not send are discarded.
+ * @param {{entries:unknown, perspective?:string, message:unknown, history?:unknown, conclusions?:unknown}} body
+ * @param {Ask} ask
+ */
 export async function chat(body, ask) {
   const message = text(body.message, 2000);
   if (!message) throw new InputError('Type a question first.');
@@ -133,6 +171,11 @@ export async function chat(body, ask) {
   return { model: used, reply };
 }
 
+/**
+ * Plan for the year ahead, grounded in the data and in the current (non-retracted) conclusions.
+ * @param {{entries:unknown, perspective?:string, conclusions?:unknown, guidance?:unknown}} body
+ * @param {Ask} ask
+ */
 export async function plan(body, ask) {
   const g = ground(parseEntries(body.entries));
   const conclusions = readConclusions(body.conclusions).filter((c) => c.status !== 'retracted');
@@ -149,7 +192,9 @@ export async function plan(body, ask) {
     model: used,
     plan: {
       headline: text(v.headline, 300),
-      themes: list(v.themes, 6).map((t) => text(t, 40)).filter(Boolean),
+      themes: list(v.themes, 6)
+        .map((t) => text(t, 40))
+        .filter(Boolean),
       goals: list(v.goals, 6).map((x) =>
         calibrate({
           goal: text(x.goal, 160),
@@ -178,6 +223,8 @@ export async function plan(body, ask) {
  * The shareable story is built from non-private lines only. Conclusions are deliberately not sent,
  * because they were derived with private material. A deterministic scrub then removes any sentence
  * that still contains a word found only in private lines.
+ * @param {{entries:unknown, perspective?:string}} body
+ * @param {Ask} ask
  */
 export async function story(body, ask) {
   const records = parseEntries(body.entries);
@@ -187,7 +234,10 @@ export async function story(body, ask) {
   const { data, model: used } = await ask({ system: storySystem(perspectiveOf(body)), schema: STORY_SCHEMA, contents: [user(g.block)] });
   const v = verifyEvidence(data, g.index);
 
-  const terms = sensitiveTerms(records.filter((r) => r.private).map((r) => r.text), shareable.map((r) => r.text));
+  const terms = sensitiveTerms(
+    records.filter((r) => r.private).map((r) => r.text),
+    shareable.map((r) => r.text),
+  );
   let removed = 0;
   const clean = (s) => {
     const r = scrubText(s, terms);
@@ -202,10 +252,15 @@ export async function story(body, ask) {
       title: clean(text(v.title, 120)) || 'A year in review',
       tagline: clean(text(v.tagline, 200)),
       chapters: list(v.chapters, 8)
-        .map((c) => ({ heading: clean(text(c.heading, 120)), period: text(c.period, 40), text: clean(text(c.text, 900)), grounded: (c.evidence ?? []).length }))
+        .map((c) => ({
+          heading: clean(text(c.heading, 120)),
+          period: clean(text(c.period, 40)),
+          text: clean(text(c.text, 900)),
+          grounded: (c.evidence ?? []).length,
+        }))
         .filter((c) => c.text),
       closing: clean(text(v.closing, 500)),
-      confidence_note: text(v.confidence_note, 400),
+      confidence_note: clean(text(v.confidence_note, 400)),
       highlights: [
         { label: 'Moments captured', value: String(g.lines.length) },
         { label: 'Months covered', value: String(g.coverage.months.filter((m) => m.count).length) },

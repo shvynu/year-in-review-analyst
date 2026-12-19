@@ -16,16 +16,25 @@ function build(el, attrs, kids) {
   return el;
 }
 
+/** Create an HTML element: h(tag, attributes, ...children). Strings become text nodes. */
 export const h = (tag, attrs, ...kids) => build(document.createElement(tag), attrs, kids);
+/** Create an SVG element with the same signature as h(). */
 export const s = (tag, attrs, ...kids) => build(document.createElementNS(SVG_NS, tag), attrs, kids);
+/** Shorthand for document.getElementById. */
 export const $ = (id) => document.getElementById(id);
 
 /** Replace an element's children, flattening nested arrays and skipping empty values. */
-export const mount = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
+export const mount = (el, ...kids) =>
+  el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
 
 /** Render plain text with blank-line paragraphs. */
-export const paragraphs = (text) => String(text ?? '').split(/\n{2,}/).filter((t) => t.trim()).map((t) => h('p', {}, t.trim()));
+export const paragraphs = (text) =>
+  String(text ?? '')
+    .split(/\n{2,}/)
+    .filter((t) => t.trim())
+    .map((t) => h('p', {}, t.trim()));
 
+/** Show a transient status message in the polite live region. */
 export function toast(message, kind = 'info', ms = 4200) {
   const el = h('div', { class: `toast ${kind}` }, message);
   $('toasts').append(el);
@@ -44,14 +53,18 @@ export async function busy(button, task) {
   }
 }
 
+/** Skeleton placeholder with a status message, shown while the AI works. */
 export function loading(message) {
-  return h('div', { class: 'loading-card', role: 'status' },
+  return h(
+    'div',
+    { class: 'loading-card', role: 'status' },
     h('div', { class: 'loading-msg' }, h('span', { class: 'typing', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), message),
     h('div', { class: 'skeleton' }),
     h('div', { class: 'grid-3' }, h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' })),
   );
 }
 
+/** Save generated text as a file without a server round trip. */
 export function download(filename, content, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = h('a', { href: url, download: filename });

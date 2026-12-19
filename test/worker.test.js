@@ -41,7 +41,10 @@ const call = (path, body, headers = {}) =>
   );
 
 const ENTRIES = [
-  { name: 'journal.md', text: '2026-04-06 Worked Saturday again\n2026-04-13 Third weekend working\n2026-04-20 Therapist says rest #private\n2026-07-14 Vacation, best week' },
+  {
+    name: 'journal.md',
+    text: '2026-04-06 Worked Saturday again\n2026-04-13 Third weekend working\n2026-04-20 Therapist says rest #private\n2026-07-14 Vacation, best week',
+  },
 ];
 
 test('analyze verifies citations, assigns ids and lowers unjustified confidence', async () => {
@@ -50,7 +53,15 @@ test('analyze verifies citations, assigns ids and lowers unjustified confidence'
     themes: ['Crunch'],
     evidence_quality: { level: 'medium', note: 'Journal only.' },
     months: [
-      { month: '2026-04', energy: 1, headline: 'Crunch', why: 'Weekends worked', confidence: 'high', confidence_note: '', evidence: ['L1', 'L2'] },
+      {
+        month: '2026-04',
+        energy: 1,
+        headline: 'Crunch',
+        why: 'Weekends worked',
+        confidence: 'high',
+        confidence_note: '',
+        evidence: ['L1', 'L2'],
+      },
       { month: '2026-11', energy: 5, headline: 'Invented month', why: '', confidence: 'high', confidence_note: '', evidence: ['L1'] },
     ],
     patterns: [{ title: 'Weekend work drains you', detail: 'x', confidence: 'high', confidence_note: '', evidence: ['L1', 'L404'] }],
@@ -60,10 +71,18 @@ test('analyze verifies citations, assigns ids and lowers unjustified confidence'
   const res = await call('/api/analyze', { entries: ENTRIES });
   assert.equal(res.status, 200);
   const { analysis, coverage } = await res.json();
-  assert.deepEqual(analysis.months.map((m) => m.id), ['M2026-04'], 'months without data are dropped');
+  assert.deepEqual(
+    analysis.months.map((m) => m.id),
+    ['M2026-04'],
+    'months without data are dropped',
+  );
   assert.equal(analysis.months[0].confidence, 'medium', '3 entries in April caps confidence at medium');
   assert.equal(analysis.patterns[0].id, 'P1');
-  assert.deepEqual(analysis.patterns[0].evidence.map((e) => e.id), ['L1'], 'invented id removed');
+  assert.deepEqual(
+    analysis.patterns[0].evidence.map((e) => e.id),
+    ['L1'],
+    'invented id removed',
+  );
   assert.equal(analysis.patterns[0].confidence, 'medium');
   assert.equal(analysis.blind_spots[0].unsupported, true);
   assert.equal(analysis.blind_spots[0].confidence, 'low');
@@ -76,14 +95,15 @@ test('story never sends private lines to the model and scrubs leaked sentences',
     tagline: 'Crunch, then calm.',
     chapters: [{ heading: 'April', period: 'Apr', text: 'You worked every weekend. Your therapist told you to rest.', evidence: ['L1'] }],
     closing: 'Onward.',
-    confidence_note: '',
+    confidence_note: 'Thin on therapist detail.',
   }));
   const res = await call('/api/story', { entries: ENTRIES });
   const { story, privacy } = await res.json();
   const prompt = JSON.stringify(calls[0].body.contents);
   assert.doesNotMatch(prompt, /Therapist/i);
   assert.equal(story.chapters[0].text, 'You worked every weekend.');
-  assert.deepEqual(privacy, { withheldLines: 1, removedSentences: 1 });
+  assert.equal(story.confidence_note, '', 'every model-written field is scanned, not just the chapters');
+  assert.deepEqual(privacy, { withheldLines: 1, removedSentences: 2 });
   assert.ok(story.highlights.some((h) => h.label === 'Moments captured' && h.value === '3'));
 });
 
@@ -102,10 +122,17 @@ test('chat only applies revisions to conclusions that exist', async () => {
     entries: ENTRIES,
     message: 'April was not that bad',
     conclusions: [{ id: 'P1', title: 'Weekend work drains you', detail: 'x', status: 'active' }],
-    history: [{ role: 'user', text: 'hi' }, { role: 'assistant', text: 'hello' }, { role: 'system', text: 'ignored' }],
+    history: [
+      { role: 'user', text: 'hi' },
+      { role: 'assistant', text: 'hello' },
+      { role: 'system', text: 'ignored' },
+    ],
   });
   const { reply } = await res.json();
-  assert.deepEqual(reply.revisions.map((r) => r.target_id), ['P1']);
+  assert.deepEqual(
+    reply.revisions.map((r) => r.target_id),
+    ['P1'],
+  );
   assert.equal(reply.answer, 'You are right, April was mixed.', 'inline citation markers are stripped from prose');
   assert.equal(reply.confidence, 'medium');
 });
@@ -114,14 +141,32 @@ test('falls back to the next model when the first is overloaded', async () => {
   const calls = stubGemini((model) =>
     model === 'primary-model'
       ? new Response('busy', { status: 503 })
-      : { headline: 'h', themes: [], goals: [], keep: [], stop: [], quarters: [{ quarter: 'Q2', focus: 'b', milestone: 'm' }, { quarter: 'Q1', focus: 'a', milestone: 'm' }], realism_check: 'r', confidence_note: '' },
+      : {
+          headline: 'h',
+          themes: [],
+          goals: [],
+          keep: [],
+          stop: [],
+          quarters: [
+            { quarter: 'Q2', focus: 'b', milestone: 'm' },
+            { quarter: 'Q1', focus: 'a', milestone: 'm' },
+          ],
+          realism_check: 'r',
+          confidence_note: '',
+        },
   );
   const res = await call('/api/plan', { entries: ENTRIES });
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.deepEqual(calls.map((c) => c.model), ['primary-model', 'backup-model']);
+  assert.deepEqual(
+    calls.map((c) => c.model),
+    ['primary-model', 'backup-model'],
+  );
   assert.equal(body.model, 'backup-model');
-  assert.deepEqual(body.plan.quarters.map((q) => q.quarter), ['Q1', 'Q2']);
+  assert.deepEqual(
+    body.plan.quarters.map((q) => q.quarter),
+    ['Q1', 'Q2'],
+  );
 });
 
 test('upstream failure on every model becomes a 502 with a readable message', async () => {
@@ -146,7 +191,11 @@ test('rejects cross-origin, wrong content type, bad JSON, unknown routes and bad
 test('rate limiter blocks before any model call', async () => {
   stubGemini(() => assert.fail('model must not be called'));
   const res = await worker.fetch(
-    new Request('https://app.test/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entries: ENTRIES }) }),
+    new Request('https://app.test/api/analyze', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ entries: ENTRIES }),
+    }),
     env({ RATE_LIMITER: { limit: async () => ({ success: false }) } }),
   );
   assert.equal(res.status, 429);
@@ -157,4 +206,6 @@ test('health reports configuration without exposing secrets', async () => {
   const body = await res.json();
   assert.deepEqual(body, { ok: true, ai: true, models: ['primary-model', 'backup-model'] });
   assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
 });
